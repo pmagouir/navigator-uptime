@@ -5,20 +5,19 @@
 set -u
 BASE="https://navigator.dccap.org"
 PATHS=("/" "/student/careers")
-# The site stays behind a password until launch day (2026-10-15), so 401 counts
-# as "up" until the end of that day in DC (04:00 UTC on 10-16). After that only 200 passes.
-GATE_END=$(date -u -d "2026-10-16T04:00:00Z" +%s)
-NOW=$(date -u +%s)
+# The front page answers 307 and sends visitors to /student/start, so follow
+# redirects (at most 3) and judge the page the visitor lands on. Only a final
+# 200 counts as up. (The launch-day 401 allowance ended 2026-10-16 and is gone.)
 fail=0
 for p in "${PATHS[@]}"; do
   for attempt in 1 2; do
-    out=$(curl -s -o /dev/null -w "%{http_code} %{time_total}" --max-time 20 "$BASE$p")
-    code=${out%% *}; secs=${out##* }
-    if [ "$code" = "200" ] || { [ "$code" = "401" ] && [ "$NOW" -lt "$GATE_END" ]; }; then
-      echo "UP   $p  http=$code  ${secs}s"; break
+    out=$(curl -s -L --max-redirs 3 -o /dev/null -w "%{http_code} %{time_total} %{url_effective}" --max-time 20 "$BASE$p")
+    read -r code secs final <<<"$out"
+    if [ "$code" = "200" ]; then
+      echo "UP   $p -> $final  http=$code  ${secs}s"; break
     fi
-    if [ "$attempt" = "1" ]; then echo "retry $p  http=$code  ${secs}s"; sleep 30; else
-      echo "DOWN $p  http=$code  ${secs}s"; fail=1; fi
+    if [ "$attempt" = "1" ]; then echo "retry $p -> $final  http=$code  ${secs}s"; sleep 30; else
+      echo "DOWN $p -> $final  http=$code  ${secs}s"; fail=1; fi
   done
 done
 exit $fail

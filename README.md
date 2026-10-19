@@ -2,7 +2,7 @@
 
 External uptime check for https://navigator.dccap.org (DC CAP College Navigator).
 
-Every 5 minutes a GitHub Actions job requests `/` and `/student/careers` and fails if either page does not answer 200 within 20 seconds (one retry after 30 seconds). A failed run emails the repo owner. Before the end of launch day (2026-10-15), 401 also counts as up, because the site is behind a password until launch.
+Every 5 minutes a GitHub Actions job requests `/` and `/student/careers` and fails if either page does not end at a 200 within 20 seconds (one retry after 30 seconds). The check follows redirects (up to 3), because `/` answers 307 and sends visitors to `/student/start`. A failed run emails the repo owner.
 
 The check sends plain requests only. It collects nothing about visitors.
 
